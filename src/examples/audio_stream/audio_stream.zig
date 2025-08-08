@@ -93,7 +93,7 @@ fn update(_: f32) !void {
                 .x = channelRect.width / @as(f32, @floatFromInt(sampleCount)),
                 .y = 2,
             };
-            const nextPoint = .{
+            const nextPoint = raylib.Vector2{
                 .x = @as(f32, @floatFromInt(i)) * sampleLineSize.x + channelRect.x,
                 .y = channelRect.y + channelRect.height / 2 - (samples[i * music.stream.channels + channel] * channelRect.height),
             };

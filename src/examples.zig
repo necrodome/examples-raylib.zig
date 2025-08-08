@@ -21,7 +21,7 @@ pub const exampleList: []const []const u8 = &.{
     "audio_stream",
 };
 
-pub const examples = std.ComptimeStringMap(Example, .{
+pub const examples = std.StaticStringMap(Example).initComptime(.{
     .{ "hello_world", @import("examples/hello_world/hello_world.zig").example },
     .{ "input_keys", @import("examples/input_keys/input_keys.zig").example },
     .{ "3d_camera_free", @import("examples/3d_camera_free/3d_camera_free.zig").example },

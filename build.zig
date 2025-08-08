@@ -36,22 +36,22 @@ pub fn build(b: *std.Build) !void {
             }
             const lib = b.addStaticLibrary(.{
                 .name = APP_NAME,
-                .root_source_file = std.Build.LazyPath.relative("src/web.zig"),
+                .root_source_file = b.path("src/web.zig"),
                 .optimize = mode,
                 .target = target,
             });
-            lib.addIncludePath(.{ .path = raylibSrc });
-            lib.addIncludePath(.{ .path = rayguiSrc });
+            lib.addIncludePath(b.path(raylibSrc));
+            lib.addIncludePath(b.path(rayguiSrc));
 
-            const emcc_file = switch (b.host.result.os.tag) {
+            const emcc_file = switch (b.graph.host.result.os.tag) {
                 .windows => "emcc.bat",
                 else => "emcc",
             };
-            const emar_file = switch (b.host.result.os.tag) {
+            const emar_file = switch (b.graph.host.result.os.tag) {
                 .windows => "emar.bat",
                 else => "emar",
             };
-            const emranlib_file = switch (b.host.result.os.tag) {
+            const emranlib_file = switch (b.graph.host.result.os.tag) {
                 .windows => "emranlib.bat",
                 else => "emranlib",
             };
@@ -109,19 +109,19 @@ pub fn build(b: *std.Build) !void {
                 lib.step.dependOn(&emranlib.step);
             };
 
-            lib.defineCMacro("__EMSCRIPTEN__", null);
-            lib.defineCMacro("PLATFORM_WEB", null);
+            lib.root_module.addCMacro("__EMSCRIPTEN__", "");
+            lib.root_module.addCMacro("PLATFORM_WEB", "");
             std.log.info("emscripten include path: {s}", .{include_path});
-            lib.addIncludePath(.{ .path = include_path });
-            lib.addIncludePath(.{ .path = emscriptenSrc });
-            lib.addIncludePath(.{ .path = raylibBindingSrc });
-            lib.addIncludePath(.{ .path = rayguiBindingSrc });
-            lib.addIncludePath(.{ .path = raylibSrc });
-            lib.addIncludePath(.{ .path = rayguiSrc });
-            lib.addIncludePath(.{ .path = raylibSrc ++ "extras/" });
-            lib.root_module.addAnonymousImport("raylib", .{ .root_source_file = .{ .path = raylibBindingSrc ++ "raylib.zig" } });
+            lib.addIncludePath(.{ .cwd_relative = include_path });
+            lib.addIncludePath(b.path(emscriptenSrc));
+            lib.addIncludePath(b.path(raylibBindingSrc));
+            lib.addIncludePath(b.path(rayguiBindingSrc));
+            lib.addIncludePath(b.path(raylibSrc));
+            lib.addIncludePath(b.path(rayguiSrc));
+            lib.addIncludePath(b.path(raylibSrc ++ "extras/"));
+            lib.root_module.addAnonymousImport("raylib", .{ .root_source_file = b.path(raylibBindingSrc ++ "raylib.zig") });
             lib.root_module.addAnonymousImport("raygui", .{
-                .root_source_file = .{ .path = rayguiBindingSrc ++ "raygui.zig" },
+                .root_source_file = b.path(rayguiBindingSrc ++ "raygui.zig"),
                 .imports = &.{
                     .{ .name = "raylib", .module = lib.root_module.import_table.get("raylib").? },
                 },
@@ -204,7 +204,7 @@ pub fn build(b: *std.Build) !void {
             std.log.info("building for desktop\n", .{});
             const exe = b.addExecutable(.{
                 .name = APP_NAME,
-                .root_source_file = std.Build.LazyPath.relative("src/desktop.zig"),
+                .root_source_file = b.path("src/desktop.zig"),
                 .optimize = mode,
                 .target = target,
             });
@@ -213,6 +213,7 @@ pub fn build(b: *std.Build) !void {
             const raygui = @import("src/raygui/build.zig");
             raylib.addTo(b, exe, target.query, mode, .{});
             raygui.addTo(b, exe, target.query, mode);
+            
 
             switch (target.result.os.tag) {
                 .macos => {
@@ -224,7 +225,7 @@ pub fn build(b: *std.Build) !void {
                     exe.linkFramework("IOKit");
                 },
                 .linux => {
-                    exe.addLibraryPath(.{ .path = "/usr/lib64/" });
+                    exe.addLibraryPath(.{ .cwd_relative = "/usr/lib64/" });
                     exe.linkSystemLibrary("GL");
                     exe.linkSystemLibrary("rt");
                     exe.linkSystemLibrary("dl");
